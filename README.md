@@ -3,9 +3,7 @@
 **Coconut Grove Chicken Rice — QR Ordering Simulation**
 
 Mobile-first QR ordering simulation for a fictional Singapore/Malaysian
-chicken-rice restaurant — 14 categories, 137 menu items,
-mandatory 1 food pairing + 1 drink per meal with popup validation, cart and
-order record. Single-file HTML/CSS/JS, no database.
+chicken-rice restaurant
 
 > 虛構店名模擬練習：按一段手機掃碼點餐影片的網頁元素與餐單結構還原，
 > 所有授權／招牌名稱已改為虛構或通用名稱；不連接真實資料庫，
@@ -48,27 +46,4 @@ order record. Single-file HTML/CSS/JS, no database.
 特色熱+$6／特色凍+$8／蘇打+$12／椰青+$24。
 
 ## 使用
-
-直接用瀏覽器開啟 `index.html` 即可，或部署到 GitHub Pages：
-Settings → Pages → Branch: `main` / `(root)`。
-
-## 技術
-
-單一檔案 `index.html`（HTML + CSS + Vanilla JavaScript），無框架、無後端、
-無資料庫，狀態只存在頁面記憶體，重新整理即重置。
-
-## GitHub About 描述（複製貼上）
-
-```
-Mobile-first QR ordering simulation for a fictional Singapore/Malaysian chicken-rice restaurant — 14 categories, 137 menu items, mandatory 1 food pairing + 1 drink per meal with popup validation, cart and order record. Single-file HTML/CSS/JS, no database.
-```
-
-## Topics / 標籤（複製貼上）
-
-```
-qr-ordering, restaurant-ordering, ordering-simulation, mobile-first, single-file, html, css, javascript, vanilla-javascript, github-pages, static-site, hong-kong, chicken-rice, hainanese-chicken-rice, laksa, menu, cart, ui-simulation, practice, no-backend, responsive-design, chinese
-```
-
-## 授權
-
-MIT — 見 [LICENSE](LICENSE)。本專案為介面模擬練習，與任何真實餐廳無關。
+直接用瀏覽器開啟 `index.html` 即可
