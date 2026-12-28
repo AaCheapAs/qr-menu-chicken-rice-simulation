@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>椰林雞飯小館點餐模擬練習｜Coconut Grove Chicken Rice Ordering Simulation</title>
+<meta name="description" content="Mobile-first QR ordering simulation for a fictional Singapore/Malaysian chicken-rice restaurant — 14 categories, 137 menu items, mandatory 1 food pairing + 1 drink per meal with popup validation, cart and order record. Single-file HTML/CSS/JS, no database.">
+<meta name="keywords" content="qr-ordering, restaurant-ordering, ordering-simulation, mobile-first, single-file, html, css, javascript, vanilla-javascript, github-pages, static-site, hong-kong, chicken-rice, hainanese-chicken-rice, laksa, menu, cart, ui-simulation, practice, no-backend, responsive-design, chinese">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--red:#e63946;--orange:#f59e0b;--ink:#1f2937;--mut:#6b7280;--bg:#f3f4f6;--card:#fff;--line:#e5e7eb}
+body{margin:0;font-family:-apple-system,"PingFang HK","PingFang TC","Microsoft JhengHei",sans-serif;background:#111827;color:var(--ink)}
+#phone{max-width:480px;margin:0 auto;background:var(--bg);min-height:100dvh;position:relative;box-shadow:0 0 40px #0008}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+.hidden{display:none!important}
+/* splash */
+#splash{min-height:100dvh;display:flex;flex-direction:column;background:#1c1917;color:#fff}
+.splash-grid{display:grid;grid-template-columns:1fr 1fr;flex:1}
+.splash-grid div{display:flex;align-items:center;justify-content:center;font-size:88px;min-height:180px}
+.splash-mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;text-shadow:0 2px 14px #000c}
+.splash-mid small{letter-spacing:.4em}.splash-mid b{font-size:110px;line-height:1}
+#startBtn{pointer-events:auto;margin-top:10px;background:#fff;color:#111;border-radius:999px;padding:13px 34px;font-size:19px;font-weight:700;box-shadow:0 8px 24px #0009}
+.splash-foot{padding:16px 20px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000d);position:absolute;left:0;right:0;bottom:0}
+.splash-foot .open{color:#4ade80;font-size:14px}.splash-foot h1{margin:2px 0;font-size:24px}
+.splash-foot p{margin:4px 0;color:#d6d3d1;font-size:13px;line-height:1.6}
+.lang{position:absolute;top:14px;left:16px;background:#0008;border-radius:999px;padding:6px 12px;font-size:13px}
+.sim-badge{position:absolute;top:14px;right:16px;background:var(--orange);color:#111;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+/* header */
+header{position:sticky;top:0;z-index:30;background:#292524;color:#fff;padding:10px 14px}
+.hrow{display:flex;align-items:center;gap:8px}
+.pill{border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.pill.table{background:var(--orange);color:#111}.pill.timer{background:var(--red)}
+.icon-btn{margin-left:auto;font-size:20px;color:#fff;position:relative;padding:4px}
+.icon-btn+.icon-btn{margin-left:0}
+.badge{position:absolute;top:-2px;right:-4px;background:var(--red);border-radius:999px;font-size:11px;min-width:17px;height:17px;line-height:17px;text-align:center}
+header h2{margin:6px 0 2px;text-align:center;font-size:20px}
+header .sub{text-align:center;color:#d6d3d1;font-size:12px}
+/* category grid */
+#catGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px}
+.tile{border-radius:14px;min-height:132px;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:14px 8px;text-align:center;box-shadow:0 2px 8px #0002}
+.tile .ic{font-size:44px}.tile b{font-size:19px;text-shadow:0 1px 6px #0007}.tile span{font-size:12px;opacity:.92}
+/* tabs + list */
+#tabs{display:flex;gap:4px;overflow-x:auto;background:#fff;padding:0 8px;border-bottom:1px solid var(--line);scrollbar-width:none}
+#tabs::-webkit-scrollbar{display:none}
+#tabs button{white-space:nowrap;padding:13px 10px;color:var(--mut);border-bottom:3px solid transparent}
+#tabs button.on{color:var(--red);border-color:var(--red);font-weight:700}
+.notice{background:#fffbeb;border-bottom:1px solid #fde68a;padding:12px 16px;font-size:14px;line-height:1.65;color:#44403c}
+.item{display:flex;gap:12px;background:var(--card);padding:14px 16px;border-bottom:1px solid var(--line);width:100%;text-align:left;align-items:center}
+.item .info{flex:1}.item h3{margin:0 0 5px;font-size:17px;font-weight:600;line-height:1.4}
+.item .price{color:var(--mut)}.item .tag{color:var(--red);font-size:13px}
+.thumb{width:86px;height:72px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:40px;flex:none}
+.count{text-align:center;color:var(--mut);padding:16px;font-size:14px}
+/* cart bar */
+#cartBar{position:sticky;bottom:0;z-index:25;margin:10px;background:#fff;border-radius:999px;box-shadow:0 6px 24px #0003;display:flex;align-items:center;padding:8px 8px 8px 16px;gap:10px}
+#cartBar .n{background:var(--red);color:#fff;border-radius:999px;min-width:26px;height:26px;line-height:26px;text-align:center;font-weight:700}
+#cartBar button{background:#f3f4f6;border-radius:999px;padding:11px 18px;font-weight:700;margin-left:auto}
+/* sheets / modals */
+.overlay{position:fixed;inset:0;background:#0009;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:480px;max-height:92dvh;overflow-y:auto;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom)}
+.sheet-head{position:sticky;top:0;background:#fff;padding:16px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start;z-index:2}
+.sheet-head h3{margin:0;font-size:20px;flex:1;line-height:1.4}.sheet-head .price{color:var(--mut);margin-top:4px}
+.x{font-size:22px;color:var(--mut);padding:2px 6px}
+.hero{height:150px;display:flex;align-items:center;justify-content:center;font-size:76px}
+.group{padding:14px 16px;border-bottom:8px solid var(--bg)}
+.group.missing{outline:3px solid var(--red);outline-offset:-3px;background:#fef2f2}
+.group h4{margin:0 0 4px;font-size:16px}.group h4 .req{color:var(--red);font-size:13px}
+.group .hint{color:var(--mut);font-size:13px;margin-bottom:10px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{border:1.5px solid var(--line);border-radius:10px;padding:10px 13px;background:#fff;font-size:15px}
+.opt.on{border-color:var(--red);color:var(--red);background:#fef2f2;font-weight:700}
+.opt small{color:var(--mut)} .opt.on small{color:var(--red)}
+.drink-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px}
+.drink-row .nm{flex:1}.drink-row .add{color:var(--mut)}
+.check{width:24px;height:24px;border:1.5px solid #d1d5db;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.drink-row.on .check{background:var(--red);border-color:var(--red)}
+.subopts{padding:8px 4px 12px 34px;display:flex;flex-wrap:wrap;gap:8px}
+.footbar{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:14px}
+.qty{display:flex;align-items:center;gap:12px;font-size:19px}.qty button{width:34px;height:34px;border:1.5px solid var(--line);border-radius:999px;font-size:19px}
+.footbar .total{margin-left:auto;font-size:18px;font-weight:700}
+.primary{background:var(--red);color:#fff;border-radius:999px;padding:13px 30px;font-weight:700;font-size:17px}
+.primary:disabled{opacity:.45}
+/* popup */
+#popup{align-items:center;padding:22px}
+.pop{background:#fff;border-radius:20px;padding:26px 22px;max-width:400px;width:100%;text-align:center}
+.pop .warn{font-size:52px}.pop h3{margin:8px 0;font-size:20px}.pop p{color:#4b5563;line-height:1.7;text-align:left}
+.pop .row{display:flex;gap:10px;margin-top:18px}.pop .row button{flex:1;border-radius:999px;padding:13px;font-weight:700}
+.pop .ghost{border:1.5px solid var(--line)}
+/* cart / order */
+.line{display:flex;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);align-items:flex-start}
+.line .info{flex:1}.line h4{margin:0 0 4px}.line .det{color:var(--mut);font-size:13px;line-height:1.6;white-space:pre-line}
+.line .amt{font-weight:700}.del{color:var(--mut);font-size:18px}
+.empty{text-align:center;padding:60px 20px;color:var(--mut)}.empty .ic{font-size:70px}
+.order-top{background:#292524;color:#fff;text-align:center;padding:18px}
+#fakeQr{width:150px;height:150px;background:#fff;margin:12px auto;border-radius:8px;padding:10px;display:grid;grid-template-columns:repeat(15,1fr);gap:1px}
+#fakeQr i{background:#fff}#fakeQr i.b{background:#111}
+.sums{display:flex;justify-content:space-around;background:#fff;padding:14px;text-align:center;border-bottom:1px dashed #d1d5db}
+.sums b{color:var(--red);display:block;font-size:18px}
+.progress{display:flex;justify-content:space-between;padding:18px 26px;color:var(--mut);font-size:14px;background:#fff}
+.progress span.on{color:var(--red);font-weight:700}
+#searchBox{width:100%;padding:14px 16px;font-size:17px;border:0;border-bottom:1px solid var(--line);outline:none}
+footer.note{padding:18px;color:var(--mut);font-size:12px;line-height:1.7;text-align:center}
+</style>
+</head>
+<body>
+<div id="phone">
+  <!-- Splash: QR landing / table page -->
+  <section id="splash">
+    <div class="lang">🌐 繁體（香港）</div><div class="sim-badge">模擬練習</div>
+    <div class="splash-grid">
+      <div style="background:linear-gradient(135deg,#b45309,#f59e0b)">🍗</div>
+      <div style="background:linear-gradient(135deg,#9a3412,#f97316)">🦐</div>
+      <div style="background:linear-gradient(135deg,#57534e,#a16207)">🍲</div>
+      <div style="background:linear-gradient(135deg,#831843,#db2777)">🍱</div>
+    </div>
+    <div class="splash-mid"><small>枱 號</small><b>05</b>
+      <button id="startBtn">👆 開始點餐</button></div>
+    <div class="splash-foot">
+      <div class="open">● 營業中</div>
+      <h1>椰林雞飯小館（湖畔店）</h1>
+      <p>請掃描 QR Code 開始自助落單・跟餐飲品返回主目錄選擇正價飲品，價錢會自動計算優惠・全日免收加一服務費<br>
+      一經落單，廚房會即時製作，如有任何更改請與服務員聯絡。（虛構店名・模擬練習，不會真實落單或付款）</p>
+    </div>
+  </section>
+
+  <!-- Menu -->
+  <main id="menu" class="hidden">
+    <header>
+      <div class="hrow">
+        <button id="backBtn" aria-label="返回分類" style="color:#fff;font-size:20px">‹</button>
+        <span class="pill table">枱號 05</span><span class="pill timer" id="timer">00:00</span>
+        <button class="icon-btn" id="searchBtn" aria-label="搜尋">🔍</button>
+        <button class="icon-btn" id="ordersBtn" aria-label="訂單">🧾<span class="badge hidden" id="orderBadge">0</span></button>
+      </div>
+      <h2>椰林雞飯小館（湖畔店）</h2>
+      <div class="sub">全日免收加一服務費・模擬練習</div>
+    </header>
+    <div id="catGrid"></div>
+    <div id="listView" class="hidden">
+      <nav id="tabs"></nav>
+      <div class="notice" id="notice"></div>
+      <div id="items"></div>
+      <div class="count" id="count"></div>
+    </div>
+    <div id="cartBar" class="hidden"><span class="n" id="cartN">0</span><span id="cartTotal">總共 $0.00</span>
+      <button id="viewCart">查看購物籃</button></div>
+    <footer class="note">虛構餐廳模擬練習：所有店名及品牌名稱均已改為虛構／通用名稱；<br>
+    標示「補充模擬」的選項為影片未出現、按同類餐點補齊的練習選項。無真實資料庫，不會落單或付款。</footer>
+  </main>
+</div>
+
+<div id="sheetRoot"></div>
+<div id="popup" class="overlay hidden" role="alertdialog" aria-modal="true">
+  <div class="pop"><div class="warn">⚠️</div><h3>未選齊餐點配搭</h3>
+    <p id="popMsg"></p>
+    <div class="row"><button class="ghost" id="popClose">知道了</button>
+    <button class="primary" id="popGo">去補選</button></div></div>
+</div>
+
+<script>
+"use strict";
+const CATS = [{"id": "allday", "name": "全日飯餐", "icon": "🍗", "grad": "#b45309,#f59e0b", "scheme": "std", "items": [{"n": "新加坡去骨海南雞飯", "p": 62, "t": ""}, {"n": "椰林去骨口水雞飯", "p": 65, "t": ""}, {"n": "椰林金沙香蒜雞飯", "p": 65, "t": ""}, {"n": "古法滷水慢煮元蹄油飯", "p": 62, "t": ""}, {"n": "老街碳燒豬頸肉油飯", "p": 62, "t": ""}, {"n": "香煎土魷蝦米鹹魚肉餅飯", "p": 62, "t": ""}, {"n": "娘惹百里香烤雞肉油飯", "p": 62, "t": ""}, {"n": "娘惹香茅雞中翼油飯", "p": 60, "t": ""}, {"n": "海南雞雙拼燒豬頸肉飯", "p": 67, "t": ""}, {"n": "海南雞雙拼煎鹹魚肉餅飯", "p": 67, "t": ""}, {"n": "娘惹香茅豬扒飯", "p": 62, "t": ""}, {"n": "娘惹茶熏鴨胸飯", "p": 63, "t": ""}]}, {"id": "curry", "name": "星洲咖哩配米飯", "icon": "🍛", "grad": "#92400e,#ea580c", "scheme": "std", "items": [{"n": "星洲咖哩豬頸肉配白飯", "p": 66, "t": ""}, {"n": "星洲咖哩香茅豬扒配白飯", "p": 66, "t": ""}, {"n": "星洲咖哩烤雞肉配白飯", "p": 66, "t": ""}, {"n": "星洲咖哩牛腩配白飯", "p": 66, "t": ""}]}, {"id": "laksa", "name": "娘惹喇沙", "icon": "🍜", "grad": "#9a3412,#f97316", "scheme": "std", "items": [{"n": "娘惹大蝦海鮮喇沙", "p": 67, "t": "🌶️"}, {"n": "娘惹肥牛牛丸喇沙", "p": 64, "t": "🌶️"}, {"n": "娘惹四寶丸喇沙", "p": 62, "t": "🌶️"}, {"n": "娘惹香茅豬扒喇沙", "p": 75, "t": "🌶️"}, {"n": "老街碳燒豬頸肉喇沙", "p": 75, "t": "🌶️"}, {"n": "新加坡海南雞喇沙", "p": 75, "t": "🌶️"}]}, {"id": "prawn", "name": "香濃檳城蝦面", "icon": "🦐", "grad": "#7c2d12,#dc2626", "scheme": "std", "items": [{"n": "檳城蝦湯面（豬頸肉・大蝦）", "p": 64, "t": "微辣"}, {"n": "吉羅蝦湯面（雞絲・扎肉・魚丸）", "p": 60, "t": "微辣"}, {"n": "新加坡海南雞配蝦湯面", "p": 67, "t": "微辣"}, {"n": "碳燒豬頸肉配蝦湯麵", "p": 67, "t": "微辣"}, {"n": "香茅豬扒配蝦湯麵", "p": 67, "t": "微辣"}, {"n": "百里香烤雞肉配蝦湯麵", "p": 67, "t": "微辣"}, {"n": "娘惹茶熏鴨胸配蝦湯麵", "p": 67, "t": "微辣"}]}, {"id": "bakkutteh", "name": "暖笠笠肉骨茶", "icon": "🍲", "grad": "#57534e,#a16207", "scheme": "std", "items": [{"n": "足料肉骨茶配白飯", "p": 66, "t": ""}, {"n": "細碗肉骨茶", "p": 38, "t": ""}]}, {"id": "snacks", "name": "滋味地道小食", "icon": "🍢", "grad": "#365314,#65a30d", "scheme": "std", "items": [{"n": "星馬鮮油咖央多士", "p": 31, "t": ""}, {"n": "老街碳燒豬頸肉小食", "p": 51, "t": ""}, {"n": "星島惹味酸辣無骨鳳爪", "p": 49, "t": ""}, {"n": "焙煎芝麻醬涼拌雞絲粉皮", "p": 47, "t": ""}, {"n": "古方口水雞翼尖（15件）", "p": 40, "t": ""}, {"n": "秘製古方口水雞", "p": 49, "t": ""}, {"n": "香茅雞中翼（6隻）", "p": 49, "t": ""}, {"n": "獅城黃金炸蝦餅（8塊）", "p": 49, "t": ""}, {"n": "芽籠粉絲春卷（6條）", "p": 49, "t": ""}, {"n": "馬六香茅炸魚餅（8塊）", "p": 49, "t": ""}, {"n": "石叻吉列鳳尾蝦（6隻）", "p": 49, "t": ""}, {"n": "參巴醬怡寶芽菜", "p": 32, "t": ""}, {"n": "蝦湯浸時蔬（大菜）", "p": 20, "t": ""}, {"n": "細碗肉骨茶", "p": 38, "t": ""}, {"n": "地道小食拼盤（春卷3件・蝦餅4件・鳳爪半份・魚餅4件・雞翼3隻）", "p": 108, "t": ""}]}, {"id": "satay", "name": "街頭沙嗲串燒", "icon": "🍖", "grad": "#7f1d1d,#b45309", "scheme": "std", "items": [{"n": "雞肉串燒／1串", "p": 16, "t": ""}, {"n": "牛肉串燒／1串", "p": 16, "t": ""}, {"n": "豬肉串燒／1串", "p": 16, "t": ""}, {"n": "沙嗲串燒3串", "p": 45, "t": ""}, {"n": "沙嗲串燒6串", "p": 86, "t": ""}]}, {"id": "sets", "name": "招牌套餐", "icon": "🍱", "grad": "#831843,#db2777", "scheme": "set", "items": [{"n": "新加坡海南雞飯一人餐", "p": 73, "t": ""}, {"n": "秘製口水雞一人餐", "p": 76, "t": ""}, {"n": "金沙香蒜雞一人餐", "p": 76, "t": ""}, {"n": "滷水慢煮元蹄飯一人餐", "p": 73, "t": ""}, {"n": "碳燒豬頸肉飯一人餐", "p": 73, "t": ""}, {"n": "香煎土魷蝦米鹹魚肉餅飯一人餐", "p": 73, "t": ""}, {"n": "娘惹百里香烤雞肉一人餐", "p": 73, "t": ""}, {"n": "娘惹香茅雞中翼一人餐", "p": 71, "t": ""}, {"n": "海南雞雙拼豬頸肉飯一人餐", "p": 78, "t": ""}, {"n": "海南雞雙拼煎瑤柱鹹魚肉餅一人餐", "p": 78, "t": ""}, {"n": "娘惹香茅豬扒飯一人餐", "p": 73, "t": ""}, {"n": "娘惹茶熏鴨胸一人餐", "p": 73, "t": ""}, {"n": "招牌海南雞二人餐", "p": 192, "t": ""}, {"n": "美味海南雞四人餐", "p": 353, "t": ""}]}, {"id": "tea", "name": "下午茶", "icon": "☕", "grad": "#155e75,#0891b2", "scheme": "tea", "items": [{"n": "輕盈招牌海南雞飯", "p": 46, "t": ""}, {"n": "輕盈滷水元蹄飯", "p": 46, "t": ""}, {"n": "輕盈碳燒豬頸肉飯", "p": 46, "t": ""}, {"n": "輕盈娘惹雞翼飯", "p": 46, "t": ""}, {"n": "香煎土魷蝦米鹹魚肉餅飯", "p": 46, "t": ""}, {"n": "輕盈大蝦海鮮喇沙", "p": 52, "t": "🌶️"}, {"n": "輕盈肥牛牛丸喇沙", "p": 49, "t": "🌶️"}, {"n": "輕盈四寶丸喇沙", "p": 46, "t": "🌶️"}, {"n": "輕盈海南雞配喇沙", "p": 51, "t": "🌶️"}, {"n": "輕盈碳燒豬頸肉配喇沙", "p": 51, "t": "🌶️"}, {"n": "輕盈檳城蝦湯面（大蝦・豬頸肉）", "p": 49, "t": "微辣"}, {"n": "輕盈吉羅蝦湯面（雞絲・扎肉・魚丸）", "p": 46, "t": "微辣"}, {"n": "輕盈海南雞配蝦湯麵", "p": 49, "t": "微辣"}, {"n": "輕盈豬頸肉配蝦湯麵", "p": 49, "t": "微辣"}, {"n": "星馬鮮油咖央多士", "p": 31, "t": ""}, {"n": "焙煎芝麻醬涼拌雞絲粉皮", "p": 41, "t": ""}]}, {"id": "signature", "name": "椰林招牌菜", "icon": "👨‍🍳", "grad": "#713f12,#ca8a04", "scheme": "std", "items": [{"n": "堂食招牌海南雞（半隻）", "p": 99, "t": ""}, {"n": "堂食招牌海南雞（1隻）", "p": 185, "t": ""}, {"n": "堂食去骨口水雞（半隻）", "p": 104, "t": ""}, {"n": "堂食秘製口水雞（1隻）", "p": 195, "t": ""}, {"n": "堂食金沙香蒜雞（半隻）", "p": 104, "t": ""}, {"n": "堂食金沙香蒜雞（1隻）", "p": 195, "t": ""}, {"n": "滷水慢煮元蹄（半）", "p": 65, "t": ""}, {"n": "滷水慢煮元蹄（1隻）", "p": 115, "t": ""}, {"n": "老街碳燒豬頸肉（例）", "p": 88, "t": ""}, {"n": "香煎土魷蝦米鹹魚肉餅（例）", "p": 78, "t": ""}, {"n": "娘惹茶熏鴨胸（例）", "p": 88, "t": ""}, {"n": "娘惹百里香烤雞肉（例）", "p": 83, "t": ""}, {"n": "星洲咖哩牛腩（例）", "p": 98, "t": ""}, {"n": "星洲咖哩豬頸肉（例）", "p": 98, "t": ""}, {"n": "星洲咖哩香茅豬扒（例）", "p": 93, "t": ""}, {"n": "星洲咖哩百里香烤雞肉（例）", "p": 93, "t": ""}, {"n": "無味精住家湯（正價）", "p": 16, "t": ""}, {"n": "香茅雞油飯（正價）", "p": 16, "t": ""}, {"n": "絲苗白飯（正價）", "p": 13, "t": ""}]}, {"id": "hkdrinks", "name": "港式飲品", "icon": "🧋", "grad": "#44403c,#78716c", "scheme": "drink", "items": [{"n": "香滑奶茶（熱）", "p": 17, "t": ""}, {"n": "香滑奶茶（凍）", "p": 20, "t": ""}, {"n": "檸檬茶（熱）", "p": 17, "t": ""}, {"n": "檸檬茶（凍）", "p": 20, "t": ""}, {"n": "檸檬水（熱）", "p": 17, "t": ""}, {"n": "檸檬水（凍）", "p": 20, "t": ""}, {"n": "咖啡（熱）", "p": 17, "t": ""}, {"n": "咖啡（凍）", "p": 20, "t": ""}, {"n": "麥芽朱古力（熱）", "p": 17, "t": ""}, {"n": "麥芽朱古力（凍）", "p": 20, "t": ""}, {"n": "西洋菜蜜（熱）", "p": 17, "t": ""}, {"n": "西洋菜蜜（凍）", "p": 20, "t": ""}]}, {"id": "soda", "name": "罐裝汽水", "icon": "🥤", "grad": "#991b1b,#ef4444", "scheme": "drink", "items": [{"n": "可樂（罐裝）", "p": 17, "t": ""}, {"n": "檸檬青檸汽水（罐裝）", "p": 17, "t": ""}, {"n": "忌廉汽水（罐裝）", "p": 17, "t": ""}, {"n": "無糖可樂（罐裝）", "p": 17, "t": ""}, {"n": "梳打水（樽裝）", "p": 20, "t": ""}]}, {"id": "special", "name": "特色飲品", "icon": "🍹", "grad": "#065f46,#10b981", "scheme": "drink", "items": [{"n": "檸檬蜂蜜柚子茶（熱）", "p": 22, "t": ""}, {"n": "檸檬蜂蜜柚子茶（凍）", "p": 25, "t": ""}, {"n": "龍眼冬瓜茶（熱）", "p": 22, "t": ""}, {"n": "龍眼冬瓜茶（凍）", "p": 25, "t": ""}, {"n": "養生紅棗茶（熱）", "p": 22, "t": ""}, {"n": "養生紅棗茶（凍）", "p": 25, "t": ""}, {"n": "桔仔話梅水（熱）", "p": 22, "t": ""}, {"n": "桔仔話梅水（凍）", "p": 25, "t": ""}, {"n": "凍檸檬可樂", "p": 28, "t": ""}, {"n": "凍檸檬青檸汽水", "p": 28, "t": ""}, {"n": "凍鹹檸青檸汽水", "p": 28, "t": ""}, {"n": "凍椰汁紅豆冰", "p": 28, "t": ""}, {"n": "凍椰汁涼粉冰", "p": 28, "t": ""}]}, {"id": "sodadrinks", "name": "特色飲品／蘇打", "icon": "🫧", "grad": "#5b21b6,#a855f7", "scheme": "drink", "items": [{"n": "凍青檸蘇打", "p": 32, "t": ""}, {"n": "凍檸檬荔枝蘇打", "p": 32, "t": ""}, {"n": "凍檸檬百香果蘇打", "p": 32, "t": ""}, {"n": "凍藍蝶花乳酸蘇打", "p": 32, "t": ""}, {"n": "凍檸檬巨峰提子蘇打", "p": 32, "t": ""}, {"n": "恐龍麥芽朱古力", "p": 32, "t": ""}, {"n": "椰青", "p": 36, "t": ""}]}];
+const $=s=>document.querySelector(s), money=n=>"$"+n.toFixed(2);
+let curCat=null, cart=[], orders=[], seconds=0, missingGroup=null;
+setInterval(()=>{seconds++;const m=String(Math.floor(seconds/60)).padStart(2,"0"),s=String(seconds%60).padStart(2,"0");$("#timer").textContent=m+":"+s;},1000);
+
+/* ---- drink add-on pricing (from video notices) ---- */
+function drinkKind(catId,name){
+  if(catId==="sodadrinks") return name==="椰青"?"coconut":"soda";
+  if(catId==="soda") return "canned";
+  if(catId==="special") return name.includes("（熱）")?"specialHot":"specialIced";
+  return name.includes("（凍）")?"iced":"hot";
+}
+const ADDON={ // [套餐/下午茶價, 全日/跟餐優惠價]
+  hot:[0,6],iced:[4,8],canned:[4,8],specialHot:[6,9],specialIced:[8,12],soda:[12,16],coconut:[24,28]};
+const DRINKS=[];
+CATS.filter(c=>c.scheme==="drink").forEach(c=>c.items.forEach(i=>DRINKS.push({name:i.n,cat:c.id,kind:drinkKind(c.id,i.n)})));
+function addonPrice(d,scheme){return ADDON[d.kind][scheme==="std"?1:0];}
+
+/* ---- supplemented options not shown in the video (marked 補充模擬) ---- */
+const SUP="（補充模擬）";
+function pairingFor(cat,item){
+  const n=item.n;
+  if(/喇沙|蝦湯|蝦面|蝦麵/.test(n)) return {title:"食物配搭 — 麵底",opts:[["米線",0],["油麵"+SUP,0],["摻摻（米線＋油麵）"+SUP,0],["少麵"+SUP,0]]};
+  if(cat.id==="curry") return {title:"食物配搭 — 主食",opts:[["絲苗白飯",0],["香茅雞油飯"+SUP,0],["印度薄餅"+SUP,8],["少飯"+SUP,0]]};
+  if(cat.id==="bakkutteh"||/肉骨茶/.test(n)) return {title:"食物配搭",opts:[["絲苗白飯",0],["油條"+SUP,8],["淨湯不配飯"+SUP,0]]};
+  if(/住家湯|雞油飯（正價）|白飯（正價）/.test(n)) return {title:"食物配搭",opts:[["原味上碟",0],["加蔥花"+SUP,0],["走蔥"+SUP,0]]};
+  if(["snacks","satay","signature"].includes(cat.id))
+    return {title:"食物配搭 — 醬料／食法",opts:[["原味上碟",0],["配參巴辣醬"+SUP,0],["配泰式酸辣醬"+SUP,0],["配青檸"+SUP,0]]};
+  if(/多士|粉皮/.test(n)) return {title:"食物配搭",opts:[["原味上碟",0],["加咖央醬"+SUP,0],["走醬"+SUP,0]]};
+  return {title:"食物配搭 — 飯底",opts:[["香茅雞油飯",0],["轉絲苗白飯",0],["轉糙米飯"+SUP,0]]};
+}
+const ADD_SNACKS=[["星島惹味酸辣無骨鳳爪（半份）",22],["焙煎芝麻醬涼拌雞絲粉皮（半份）",22],
+ ["古方口水雞翼尖（十隻）",22],["香茅雞中翼（3隻）",22],["獅城黃金炸蝦餅（4塊）",22],
+ ["芽籠粉絲春卷（3件）",22],["馬六香茅炸魚餅（4塊）",22],["石叻吉列鳳尾蝦（3隻）",22],
+ ["參巴醬怡寶芽菜（一碟）",22]];
+const NOTICES={
+ std:"🔔 以下食品享有配餐飲優惠 🍸🥤☕<br>熱飲+$6・凍飲或罐裝汽水+$8<br>特色熱飲+$9・特色凍飲+$12・精選／蘇打凍飲+$16<br>椰青+$28<br>（✨跟餐飲品正價加入購物車後，會自動計算優惠✨）",
+ set:"🔔 以下套餐享有配餐飲優惠 🍸🥤☕<br>熱飲$0・凍飲或罐裝汽水+$4<br>特色熱飲+$6・特色凍飲+$8・精選／蘇打凍飲+$12<br>椰青+$24<br>（✨跟餐飲品正價加入購物車後，會自動計算優惠✨）",
+ tea:"🔔 下午茶套餐配有無味精住家湯或熱飲 🥤☕<br>熱飲$0・凍飲或罐裝汽水+$4<br>特色熱飲+$6・特色凍飲+$8・精選／蘇打凍飲+$12<br>椰青+$24<br>（✨跟餐飲品正價加入購物車後，會自動計算優惠✨）",
+ drink:"🥤 單點飲品：請選擇甜度／冰量（補充模擬選項）。<br>跟餐優惠請在餐點詳情內選擇飲品，系統會自動計算。"};
+
+/* ---- home / list rendering ---- */
+$("#startBtn").onclick=()=>{$("#splash").classList.add("hidden");$("#menu").classList.remove("hidden");renderCats();window.scrollTo(0,0);};
+function renderCats(){
+  $("#listView").classList.add("hidden");$("#catGrid").classList.remove("hidden");curCat=null;
+  $("#catGrid").innerHTML=CATS.map(c=>
+   `<button class="tile" data-cat="${c.id}" style="background:linear-gradient(135deg,${c.grad})">
+     <span class="ic">${c.icon}</span><b>${c.name}</b><span>共 ${c.items.length} 項</span></button>`).join("");
+  document.querySelectorAll("[data-cat]").forEach(b=>b.onclick=()=>openCat(b.dataset.cat));
+}
+$("#backBtn").onclick=()=>{ if(curCat) renderCats(); else {$("#menu").classList.add("hidden");$("#splash").classList.remove("hidden");} };
+function openCat(id){
+  curCat=CATS.find(c=>c.id===id);
+  $("#catGrid").classList.add("hidden");$("#listView").classList.remove("hidden");
+  $("#tabs").innerHTML=CATS.map(c=>`<button data-tab="${c.id}" class="${c.id===id?"on":""}">${c.name}</button>`).join("");
+  document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>openCat(b.dataset.tab));
+  $("#tabs .on")?.scrollIntoView({inline:"center",block:"nearest"});
+  $("#notice").innerHTML=NOTICES[curCat.scheme];
+  $("#items").innerHTML=curCat.items.map((i,idx)=>
+   `<button class="item" data-idx="${idx}"><span class="info"><h3>${i.n}</h3>
+     ${i.t?`<span class="tag">${i.t}</span><br>`:""}<span class="price">${money(i.p)}</span></span>
+     <span class="thumb" style="background:linear-gradient(135deg,${curCat.grad})">${curCat.icon}</span></button>`).join("");
+  $("#count").textContent=`共 ${curCat.items.length} 個${curCat.name}`;
+  document.querySelectorAll("[data-idx]").forEach(b=>b.onclick=()=>openItem(curCat,curCat.items[+b.dataset.idx]));
+  window.scrollTo(0,0);
+}
+
+/* ---- item detail sheet ---- */
+let sel=null;
+function personsOf(item){return item.n.includes("四人餐")?4:item.n.includes("二人餐")?2:1;}
+function openItem(cat,item){
+  const isDrink=cat.scheme==="drink", persons=personsOf(item);
+  sel={cat,item,qty:1,pairing:null,extra:{},drinks:Array(persons).fill(null),sweet:null,ice:null,addSnack:null,addVeg:false};
+  const pair=pairingFor(cat,item);
+  const riceExtra=/飯/.test(item.n)&&!isDrink;
+  const thigh=/海南雞飯|招牌海南雞飯/.test(item.n);
+  const spicy=/喇沙|口水|咖哩/.test(item.n);
+  let drinkGroups="";
+  if(!isDrink){
+    for(let s=0;s<persons;s++){
+      drinkGroups+=`<div class="group" id="drinkGroup${s}"><h4>跟餐飲品${persons>1?`（第 ${s+1} 杯／共 ${persons} 杯）`:""} <span class="req">* 必選 1 杯</span></h4>
+      <div class="hint">${cat.scheme==="std"?"熱飲+$6・凍飲/罐裝+$8・特色熱+$9・特色凍+$12・蘇打+$16・椰青+$28":"湯/熱飲$0・凍飲/罐裝+$4・特色熱+$6・特色凍+$8・蘇打+$12・椰青+$24"}</div>
+      ${cat.scheme!=="std"?`<button class="drink-row" data-drink="${s}|配無味精住家湯|0"><span class="nm">配無味精住家湯</span><span class="add">+$0.00</span><span class="check"></span></button>
+      <button class="drink-row" data-drink="${s}|輕盈肉骨茶|28"><span class="nm">輕盈肉骨茶</span><span class="add">+$28.00</span><span class="check"></span></button>
+      <button class="drink-row" data-drink="${s}|輕盈喇沙米線|28"><span class="nm">輕盈喇沙米線</span><span class="add">+$28.00</span><span class="check"></span></button>`:""}
+      ${DRINKS.map(d=>{const p=addonPrice(d,cat.scheme);
+        return `<button class="drink-row" data-drink="${s}|${d.name}|${p}"><span class="nm">${d.name}</span><span class="add">+${money(p)}</span><span class="check"></span></button>
+        <div class="subopts hidden" data-sub="${s}|${d.name}"></div>`;}).join("")}
+      </div>`;
+    }
+  }
+  $("#sheetRoot").innerHTML=`<div class="overlay" id="sheetOv"><div class="sheet" role="dialog" aria-modal="true">
+    <div class="hero" style="background:linear-gradient(135deg,${cat.grad})">${cat.icon}</div>
+    <div class="sheet-head"><div style="flex:1"><h3>${item.n}</h3><div class="price">${money(item.p)}${item.t?"・"+item.t:""}</div></div>
+    <button class="x" id="closeSheet" aria-label="關閉">✕</button></div>
+    ${isDrink?`
+      <div class="group"><h4>甜度 <span class="req">* 必選 1 項</span></h4><div class="hint">補充模擬選項</div>
+        <div class="opts">${["正常甜","少甜","走甜"].map(o=>`<button class="opt" data-sweet="${o}">${o}</button>`).join("")}</div></div>
+      <div class="group"><h4>冰量 <span class="req">* 必選 1 項</span></h4><div class="hint">熱飲可選「不適用」</div>
+        <div class="opts">${["正常冰","少冰","多冰","走冰","不適用（熱飲）"].map(o=>`<button class="opt" data-ice="${o}">${o}</button>`).join("")}</div></div>`
+    :`
+      <div class="group" id="pairGroup"><h4>${pair.title} <span class="req">* 必選 1 項</span></h4>
+        <div class="hint">每份餐點必須配搭 1 項食物配搭 ＋ ${persons} 杯飲品</div>
+        <div class="opts">${pair.opts.map(o=>`<button class="opt" data-pair="${o[0]}|${o[1]}">${o[0]}${o[1]?` <small>+$${o[1]}</small>`:""}</button>`).join("")}</div></div>
+      ${thigh?`<div class="group"><h4>下午茶／餐點轉髀改碼（如不適用，請略過）</h4><div class="hint">最多選 1 項</div>
+        <div class="opts"><button class="opt" data-extra="thigh|轉髀|8">轉髀 <small>+$8</small></button></div></div>`:""}
+      ${riceExtra?`<div class="group"><h4>多飯／少飯（如不適用，請略過）</h4><div class="hint">最多選 1 項</div>
+        <div class="opts"><button class="opt" data-extra="rice|多飯|0">多飯</button>
+        <button class="opt" data-extra="rice|少飯|0">少飯</button></div></div>`:""}
+      ${spicy?`<div class="group"><h4>辣度${SUP}</h4><div class="hint">最多選 1 項</div>
+        <div class="opts">${["小辣","中辣","大辣","走辣"].map(o=>`<button class="opt" data-extra="spice|${o}|0">${o}</button>`).join("")}</div></div>`:""}
+      ${drinkGroups}
+      <div class="group"><h4>追加地道小食</h4><div class="hint">最多選 1 項・每份 +$22</div>
+        <div class="opts">${ADD_SNACKS.map(o=>`<button class="opt" data-snack="${o[0]}|${o[1]}">${o[0]} <small>+$${o[1]}</small></button>`).join("")}</div></div>
+      <div class="group"><h4>每客抵食配加</h4><div class="hint">最多選 1 項</div>
+        <div class="opts"><button class="opt" data-veg="1">一人蝦湯浸菜 <small>+$7</small></button></div></div>`}
+    <div class="footbar"><span class="qty"><button id="qMinus">−</button><b id="qNum">1</b><button id="qPlus">＋</button></span>
+      <span class="total" id="sheetTotal">${money(item.p)}</span>
+      <button class="primary" id="addBtn">加入</button></div>
+  </div></div>`;
+  const upd=()=>{$("#qNum").textContent=sel.qty;$("#sheetTotal").textContent=money(unitPrice()*sel.qty);};
+  const toggle=(btn,fn)=>btn.onclick=()=>{fn();upd();};
+  document.querySelectorAll("[data-pair]").forEach(b=>toggle(b,()=>{
+    document.querySelectorAll("[data-pair]").forEach(x=>x.classList.remove("on"));b.classList.add("on");
+    const[n,p]=b.dataset.pair.split("|");sel.pairing={name:n,price:+p};$("#pairGroup").classList.remove("missing");}));
+  document.querySelectorAll("[data-extra]").forEach(b=>toggle(b,()=>{
+    const[k,n,p]=b.dataset.extra.split("|");
+    if(sel.extra[k]?.name===n){delete sel.extra[k];b.classList.remove("on");}
+    else{document.querySelectorAll(`[data-extra^="${k}|"]`).forEach(x=>x.classList.remove("on"));b.classList.add("on");sel.extra[k]={name:n,price:+p};}}));
+  document.querySelectorAll("[data-snack]").forEach(b=>toggle(b,()=>{
+    const[n,p]=b.dataset.snack.split("|");
+    if(sel.addSnack?.name===n){sel.addSnack=null;b.classList.remove("on");}
+    else{document.querySelectorAll("[data-snack]").forEach(x=>x.classList.remove("on"));b.classList.add("on");sel.addSnack={name:n,price:+p};}}));
+  document.querySelector("[data-veg]")?.addEventListener("click",e=>{sel.addVeg=!sel.addVeg;e.currentTarget.classList.toggle("on",sel.addVeg);upd();});
+  document.querySelectorAll("[data-sweet]").forEach(b=>toggle(b,()=>{
+    document.querySelectorAll("[data-sweet]").forEach(x=>x.classList.remove("on"));b.classList.add("on");sel.sweet=b.dataset.sweet;}));
+  document.querySelectorAll("[data-ice]").forEach(b=>toggle(b,()=>{
+    document.querySelectorAll("[data-ice]").forEach(x=>x.classList.remove("on"));b.classList.add("on");sel.ice=b.dataset.ice;}));
+  document.querySelectorAll("[data-drink]").forEach(b=>b.onclick=()=>{
+    const[s,n,p]=b.dataset.drink.split("|"),slot=+s;
+    document.querySelectorAll(`[data-drink^="${slot}|"]`).forEach(x=>{x.classList.remove("on");x.querySelector(".check").textContent="";});
+    document.querySelectorAll(`[data-sub^="${slot}|"]`).forEach(x=>x.classList.add("hidden"));
+    b.classList.add("on");b.querySelector(".check").textContent="✓";
+    sel.drinks[slot]={name:n,price:+p,sweet:null,ice:null};
+    document.getElementById("drinkGroup"+slot)?.classList.remove("missing");
+    const sub=document.querySelector(`[data-sub="${slot}|${n}"]`);
+    if(sub&&/（凍）|凍|蘇打|可樂|汽水|椰青|冰/.test(n)){
+      sub.classList.remove("hidden");
+      sub.innerHTML=`<span style="width:100%;color:var(--mut);font-size:13px">甜度（最多選 1 項）</span>`+
+        ["少甜","走甜"].map(o=>`<button class="opt" data-dsweet="${slot}|${o}">${o}</button>`).join("")+
+        `<span style="width:100%;color:var(--mut);font-size:13px">冰量（最多選 1 項）</span>`+
+        ["少冰","多冰"].map(o=>`<button class="opt" data-dice="${slot}|${o}">${o}</button>`).join("");
+      sub.querySelectorAll("[data-dsweet]").forEach(x=>x.onclick=()=>{sub.querySelectorAll("[data-dsweet]").forEach(y=>y.classList.remove("on"));x.classList.add("on");sel.drinks[slot].sweet=x.dataset.dsweet.split("|")[1];});
+      sub.querySelectorAll("[data-dice]").forEach(x=>x.onclick=()=>{sub.querySelectorAll("[data-dice]").forEach(y=>y.classList.remove("on"));x.classList.add("on");sel.drinks[slot].ice=x.dataset.dice.split("|")[1];});
+    }
+    upd();
+  });
+  $("#qMinus").onclick=()=>{sel.qty=Math.max(1,sel.qty-1);upd();};
+  $("#qPlus").onclick=()=>{sel.qty=Math.min(20,sel.qty+1);upd();};
+  $("#closeSheet").onclick=closeSheet;
+  $("#sheetOv").onclick=e=>{if(e.target.id==="sheetOv")closeSheet();};
+  $("#addBtn").onclick=tryAdd;
+  upd();
+}
+function unitPrice(){
+  if(!sel)return 0;let t=sel.item.p;
+  if(sel.pairing)t+=sel.pairing.price;
+  Object.values(sel.extra).forEach(e=>t+=e.price);
+  sel.drinks.forEach(d=>{if(d)t+=d.price;});
+  if(sel.addSnack)t+=sel.addSnack.price;
+  if(sel.addVeg)t+=7;
+  return t;
+}
+function closeSheet(){$("#sheetRoot").innerHTML="";sel=null;}
+function showPopup(msg,groupId){
+  $("#popMsg").innerHTML=msg;missingGroup=groupId;$("#popup").classList.remove("hidden");
+}
+$("#popClose").onclick=()=>$("#popup").classList.add("hidden");
+$("#popGo").onclick=()=>{$("#popup").classList.add("hidden");
+  const g=missingGroup&&document.getElementById(missingGroup);
+  if(g){g.classList.add("missing");g.scrollIntoView({behavior:"smooth",block:"center"});}};
+function tryAdd(){
+  const isDrink=sel.cat.scheme==="drink",persons=personsOf(sel.item),missing=[];
+  if(isDrink){
+    if(!sel.sweet)missing.push("甜度");
+    if(!sel.ice)missing.push("冰量");
+    if(missing.length)return showPopup(`呢杯飲品未選齊：<b>${missing.join("、")}</b>。<br>請補選後再按「加入」。`,null);
+  }else{
+    if(!sel.pairing)missing.push("1 項食物配搭");
+    sel.drinks.forEach((d,i)=>{if(!d)missing.push(persons>1?`第 ${i+1} 杯飲品`:"1 杯跟餐飲品");});
+    if(missing.length){
+      const gid=!sel.pairing?"pairGroup":"drinkGroup"+sel.drinks.findIndex(d=>!d);
+      return showPopup(`每份餐點必須配搭 <b>1 項食物配搭 ＋ ${persons} 杯飲品</b>。<br>你仲未選：<b>${missing.join("、")}</b>。<br>請補選後再按「加入」，未選齊唔可以加入購物籃。`,gid);
+    }
+  }
+  const det=isDrink?[sel.sweet,sel.ice].join("・"):
+    [sel.pairing.name,...Object.values(sel.extra).map(e=>e.name),
+     ...sel.drinks.map(d=>d.name+(d.sweet?"・"+d.sweet:"")+(d.ice?"・"+d.ice:"")+"（優惠 +"+money(d.price)+"）"),
+     ...(sel.addSnack?["追加："+sel.addSnack.name]:[]),...(sel.addVeg?["一人蝦湯浸菜 +$7.00"]:[])].join("\n");
+  cart.push({name:sel.item.n,det,qty:sel.qty,unit:unitPrice()});
+  closeSheet();renderCartBar();
+}
+function renderCartBar(){
+  const n=cart.reduce((a,c)=>a+c.qty,0),t=cart.reduce((a,c)=>a+c.qty*c.unit,0);
+  $("#cartBar").classList.toggle("hidden",n===0);
+  $("#cartN").textContent=n;$("#cartTotal").textContent="總共 "+money(t);
+}
+/* ---- cart & order record ---- */
+function sheet(html){$("#sheetRoot").innerHTML=`<div class="overlay" id="sheetOv"><div class="sheet">${html}</div></div>`;
+  $("#sheetOv").onclick=e=>{if(e.target.id==="sheetOv")closeSheet();};}
+$("#viewCart").onclick=()=>{
+  if(!cart.length)return sheet(`<div class="empty"><div class="ic">🧺</div><p>購物籃是空的</p>
+    <button class="primary" onclick="document.querySelector('#sheetRoot').innerHTML=''">前往點餐</button></div>`);
+  const t=cart.reduce((a,c)=>a+c.qty*c.unit,0);
+  sheet(`<div class="sheet-head"><h3>購物籃</h3><span>總共 <b style="color:var(--red)">${money(t)}</b></span>
+    <button class="x" onclick="document.querySelector('#sheetRoot').innerHTML=''">✕</button></div>
+    ${cart.map((c,i)=>`<div class="line"><div class="info"><h4>${c.name}</h4><div class="det">${c.det}</div>
+      <div class="qty" style="margin-top:6px"><button data-dec="${i}">−</button><b>${c.qty}</b><button data-inc="${i}">＋</button></div></div>
+      <span class="amt">${money(c.qty*c.unit)}</span><button class="del" data-del="${i}" aria-label="刪除">🗑️</button></div>`).join("")}
+    <p style="text-align:center;color:var(--mut)">您已選 ${cart.reduce((a,c)=>a+c.qty,0)} 項・全日免收加一服務費</p>
+    <div class="footbar"><button class="primary" id="confirmBtn" style="flex:1">確認送出（模擬）</button></div>`);
+  document.querySelectorAll("[data-inc]").forEach(b=>b.onclick=()=>{cart[+b.dataset.inc].qty++;renderCartBar();$("#viewCart").click();});
+  document.querySelectorAll("[data-dec]").forEach(b=>b.onclick=()=>{const c=cart[+b.dataset.dec];c.qty--;if(c.qty<1)cart.splice(+b.dataset.dec,1);renderCartBar();$("#viewCart").click();});
+  document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{cart.splice(+b.dataset.del,1);renderCartBar();$("#viewCart").click();});
+  $("#confirmBtn").onclick=()=>{
+    orders.push({items:cart,total:t,at:new Date()});cart=[];renderCartBar();
+    const b=$("#orderBadge");b.textContent=orders.length;b.classList.remove("hidden");
+    showOrders();
+  };
+};
+function fakeQr(seed){let h="";let x=seed;for(let i=0;i<225;i++){x=(x*1103515245+12345)%2147483648;
+  const r=Math.floor(i/15),c=i%15,corner=(r<4&&c<4)||(r<4&&c>10)||(r>10&&c<4);
+  h+=`<i class="${corner||x%3===0?"b":""}"></i>`;}return h;}
+function showOrders(){
+  if(!orders.length)return sheet(`<div class="empty"><div class="ic">🧾</div><p>未有點餐紀錄</p>
+    <button class="primary" onclick="document.querySelector('#sheetRoot').innerHTML=''">前往點餐</button></div>`);
+  const all=orders.flatMap(o=>o.items),total=orders.reduce((a,o)=>a+o.total,0);
+  const last=orders[orders.length-1].at;
+  sheet(`<div class="order-top"><h3 style="margin:0">點餐紀錄</h3><div>椰林雞飯小館（湖畔店）</div>
+    <div id="fakeQr">${fakeQr(502026)}</div><small>模擬 QR（不可掃描付款）</small></div>
+    <div class="sums"><span>合計<b>${money(total)}</b></span><span>服務費<b>$0.00</b></span>
+    <span>折扣<b>$0.00</b></span><span><b>05</b>號枱</span></div>
+    <p style="text-align:center;font-size:17px">✅ 門市已確認訂單（模擬）</p>
+    <div class="line"><div class="info"><b>👤 05 - 1</b></div><span>小計 <b style="color:var(--red)">${money(total)}</b></span></div>
+    ${all.map(c=>`<div class="line"><div class="info"><h4>${c.name}</h4><div class="det">${c.det}</div>
+      <span style="color:var(--red)">●</span> ${c.qty} × ${money(c.unit)}</div>
+      <span class="amt">${money(c.qty*c.unit)}</span></div>`).join("")}
+    <div class="line"><div class="info">小計 ${all.reduce((a,c)=>a+c.qty,0)} 項</div>
+      <span>${last.toLocaleString("zh-HK",{hour12:false})}</span></div>
+    <div class="progress"><span class="on">● 取單</span><span class="on">● 點餐</span><span>○ 結賬</span></div>
+    <div class="footbar"><button class="primary" style="flex:1" onclick="document.querySelector('#sheetRoot').innerHTML=''">繼續點餐</button></div>`);
+}
+$("#ordersBtn").onclick=showOrders;
+/* ---- search (supplemented) ---- */
+$("#searchBtn").onclick=()=>{
+  sheet(`<input id="searchBox" placeholder="🔍 搜尋餐點（補充模擬）" autocomplete="off"><div id="results"></div>`);
+  const box=$("#searchBox");box.focus();
+  box.oninput=()=>{
+    const q=box.value.trim();if(!q){$("#results").innerHTML="";return;}
+    const hits=[];CATS.forEach(c=>c.items.forEach(i=>{if(i.n.includes(q))hits.push([c,i]);}));
+    $("#results").innerHTML=hits.length?hits.map(([c,i],k)=>
+      `<button class="item" data-hit="${k}"><span class="info"><h3>${i.n}</h3>
+       <span class="price">${c.name}・${money(i.p)}</span></span>
+       <span class="thumb" style="background:linear-gradient(135deg,${c.grad})">${c.icon}</span></button>`).join("")
+      :`<div class="empty">搵唔到「${q}」</div>`;
+    document.querySelectorAll("[data-hit]").forEach(b=>b.onclick=()=>{const[c,i]=hits[+b.dataset.hit];openCat(c.id);openItem(c,i);});
+  };
+};
+</script>
+</body>
+</html>
